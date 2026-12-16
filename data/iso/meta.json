@@ -1,0 +1,19 @@
+{
+ "bbox": [
+  2.61,
+  39.548,
+  2.685,
+  39.6
+ ],
+ "origin": [
+  2.6475,
+  39.574
+ ],
+ "center": [
+  2.6485,
+  39.5675
+ ],
+ "n_trees": 14902,
+ "n_buildings": 22403,
+ "lod2_tileset": "data/lod2/tileset_flat.json"
+}

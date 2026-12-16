@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Palma de Mallorca · mapa isométrico</title>
+<meta name="description" content="Maqueta isométrica 3D del centro de Palma: edificios LoD2 (catastro + LiDAR PNOA), calles, usos del suelo y árboles.">
+<style>
+  :root{--tinta:#3b2f25;--dim:#7a6a58;--papel:rgba(255,251,243,.9);--linea:rgba(80,60,40,.16);--acento:#b45f3c}
+  html,body{margin:0;height:100%;overflow:hidden;background:#efe6d3;color:var(--tinta);
+    font:14px/1.45 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif;-webkit-user-select:none;user-select:none}
+  #lienzo{position:fixed;inset:0}
+  #lienzo canvas{display:block;touch-action:none;cursor:grab}
+  #lienzo canvas:active{cursor:grabbing}
+  /* viñeta de papel (solo pantalla) */
+  #vineta{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(90,62,30,.16) 100%)}
+  .panel{position:fixed;z-index:10;background:var(--papel);border:1px solid var(--linea);border-radius:14px;
+    box-shadow:0 6px 24px rgba(70,45,20,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hud{top:12px;left:12px;padding:10px 12px;max-width:min(360px,calc(100vw - 24px))}
+  h1{margin:0;font-size:16px;font-weight:680;letter-spacing:.1px}
+  #ayuda{margin:3px 0 8px;font-size:11.5px;color:var(--dim);transition:opacity .6s}
+  #ayuda.tenue{opacity:.55}
+  .fila{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  button,.btn{font:inherit;font-size:12px;color:var(--tinta);background:rgba(255,255,255,.7);border:1px solid var(--linea);
+    border-radius:999px;padding:5px 10px;cursor:pointer;text-decoration:none;line-height:1.2;white-space:nowrap}
+  button:hover,.btn:hover{background:#fff}
+  button.on{background:rgba(180,95,60,.14);border-color:rgba(180,95,60,.45);color:#7c3a20}
+  button.icono{padding:5px 9px;font-size:14px}
+  #estado{font-size:10.5px;color:var(--dim);margin-top:6px;font-variant-numeric:tabular-nums}
+  #estado:empty{display:none}
+  #brujula{position:fixed;z-index:10;right:14px;top:14px;width:44px;height:44px;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer}
+  #norte{width:26px;height:26px;transition:transform .12s linear}
+  #creditos{right:10px;bottom:10px;left:auto;padding:4px 9px;font-size:10px;color:var(--dim);border-radius:8px;max-width:calc(100vw - 20px)}
+  #creditos a{color:inherit}
+  #carga{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#efe6d3;transition:opacity .6s}
+  #carga.fuera{opacity:0;pointer-events:none}
+  #carga .caja{text-align:center;width:min(320px,80vw)}
+  #carga b{display:block;font-size:17px;font-weight:650;margin-bottom:10px}
+  #carga .barra{height:6px;border-radius:3px;background:rgba(80,60,40,.12);overflow:hidden}
+  #loadBar{height:100%;width:0;background:var(--acento);transition:width .25s}
+  #loadTxt{margin-top:8px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  @media (max-width:600px){
+    #hud{top:8px;left:8px;padding:8px 10px}
+    h1{font-size:14.5px}
+    #creditos{font-size:9px;bottom:6px;right:6px}
+    #brujula{top:auto;bottom:40px;right:10px}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="lienzo"></div>
+<div id="vineta"></div>
+
+<div id="hud" class="panel">
+  <h1>Palma de Mallorca · mapa isométrico</h1>
+  <div id="ayuda">arrastra para mover · rueda/pellizco para zoom · botón para girar</div>
+  <div class="fila">
+    <button id="bIzq" class="icono" title="Girar 45° a la izquierda (Q)" aria-label="Girar a la izquierda">⟲</button>
+    <button id="bDer" class="icono" title="Girar 45° a la derecha (E)" aria-label="Girar a la derecha">⟳</button>
+    <button id="bEncajar" title="Ver toda la maqueta (0)">Encajar</button>
+    <button id="bArboles" class="on">Árboles</button>
+    <button id="bBordes" title="Contornos de tinta en los edificios">Bordes</button>
+    <button id="bSombras" title="Sombras del sol (más lento en móvil)">Sombras</button>
+    <button id="bPNG" title="Descargar la vista actual como PNG">PNG</button>
+  </div>
+  <div id="estado"></div>
+</div>
+
+<div id="brujula" class="panel" title="Ver toda la maqueta" onclick="document.getElementById('bEncajar').click()">
+  <svg id="norte" viewBox="0 0 26 26" aria-label="Norte">
+    <path d="M13 2 L18 14 L13 11.5 L8 14 Z" fill="#b45f3c"/>
+    <path d="M13 24 L8 12 L13 14.5 L18 12 Z" fill="#cbb89a"/>
+    <text x="13" y="9.6" text-anchor="middle" font-size="5.5" font-weight="700" fill="#fff" font-family="sans-serif">N</text>
+  </svg>
+</div>
+
+<div id="creditos" class="panel">
+  Edificios LoD2: roofer · © <a href="https://www.sedecatastro.gob.es/" target="_blank" rel="noopener">Catastro</a> + PNOA © IGN (CC-BY 4.0) ·
+  calles, usos y agua © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+</div>
+
+<div id="carga">
+  <div class="caja">
+    <b>cargando…</b>
+    <div class="barra"><div id="loadBar"></div></div>
+    <div id="loadTxt">preparando la maqueta</div>
+  </div>
+</div>
+
+<script type="module" src="iso/iso.js"></script>
+</body>
+</html>
