@@ -1,4 +1,4 @@
-"""City style prompt and landmark presets for Palma de Mallorca isometric Nano Banana painting."""
+"""Technique-only city prompt and landmark presets for Palma de Mallorca (Tiny London / Toronto style)."""
 
 from __future__ import annotations
 
@@ -26,13 +26,11 @@ class LandmarkPreset:
 
 
 GEOMETRY_LOCK_RULES = (
-    "STRICT GEOMETRY RULES: Treat the input 3D render as an exact architectural blueprint. "
-    "Do NOT move, add, remove, resize, rotate, or re-project any building, roof ridge, street, "
-    "courtyard, tree, coastline, or cast shadow. Keep the exact orthographic isometric camera "
-    "angle (35.264° elevation) and sun direction from the upper-left. "
-    "Only enrich surfaces, materials, architectural facade details, windows, roof textures, "
-    "foliage texture, street textures, and gentle hand-painted ink-and-watercolor illustration "
-    "shading directly on top of the existing geometry."
+    "STRICT FIDELITY RULES: Redraw EXACTLY what the input 3D render shows, pixel for pixel. "
+    "Do NOT shift, zoom, rotate, add, remove, or invent any object, building, roofline, path, "
+    "tree, shoreline, text label, or vehicle. Leave all streets and plazas completely free of "
+    "cars, buses, or people (animated traffic is layered separately). Keep the exact orthographic "
+    "isometric projection and upper-left sunlight direction."
 )
 
 CONTINUATION_RULES = (
@@ -40,14 +38,14 @@ CONTINUATION_RULES = (
     "border strip along one or more edges (copied from adjacent finished tiles) and a raw "
     "flat-shaded 3D render in the remaining area. "
     "Preserve the already-illustrated border strip PIXEL-FOR-PIXEL without shifting its colors, "
-    "lighting, or line weight, and seamlessly repaint the raw 3D area so it continues the exact "
-    "same palette, brush/ink texture, window density, and warmth with zero visible seam."
+    "lighting, or line weight, and seamlessly repaint the raw 3D area using the exact same "
+    "drawing technique and warmth with zero visible seam."
 )
 
 STYLE_REF_RULES = (
-    "STYLE CONSISTENCY: Match the exact color temperature, ink line weight, watercolor/gouache "
-    "paper grain, roof saturation, foliage style, and shadow warmth of the provided STYLE "
-    "REFERENCE tile so all tiles stitch into one unified illustrated map."
+    "STYLE CONSISTENCY: Match the exact color temperature, sepia ink line weight, gouache "
+    "brush texture, roof saturation, shadow warmth, and paper grain of the provided STYLE "
+    "REFERENCE tile so all tiles read as one unified hand-drawn map."
 )
 
 
@@ -59,18 +57,16 @@ CITY_PRESETS: dict[str, CityPreset] = {
         sea_hex="#6fa8b8",
         paper_hex="#efe6d3",
         style_prompt=(
-            "Repaint this orthographic 3D isometric city tile of Palma de Mallorca into a rich, "
-            "hand-crafted architectural miniature illustration (inspired by classic European "
-            "bird's-eye city panoramas and gouache-and-ink cartography). "
-            "Render warm Mallorcan marès golden sandstone and sun-baked ochre/cream/terracotta "
-            "plaster facades with finely scaled balconies, dark green wooden persiana shutters, "
-            "arched ground-floor doorways, and crisp terracotta barrel-tile pitched roofs plus "
-            "textured pale stone flat terraces with subtle parapet walls and rooftop pergolas. "
-            "Paint Mediterranean pines, palms, and courtyard trees with delicate dappled foliage "
-            "instead of faceted spheres; give avenues warm limestone paving, subtle crosswalks, "
-            "and tiny muted Mediterranean street life; render the bay water in serene turquoise-teal "
-            "with delicate shoreline ripples and quiet marina piers. "
-            "Keep fine warm sepia ink edges and cohesive golden late-morning sunlight."
+            "Translate this orthographic 3D city render into a crisp, hand-drawn architectural "
+            "miniature illustration using warm sepia ink outlines and flat gouache-and-watercolor "
+            "washes on subtle cream cotton paper. "
+            "Use a sun-baked Mediterranean palette: warm sandstone ochre, cream plaster, muted "
+            "terracotta roof shading, soft olive-sage foliage brushwork, warm limestone ground "
+            "tones, and serene turquoise-teal water with delicate flat tonal shading. "
+            "Keep linework fine, clean, and uniform in thickness; render soft directional "
+            "late-morning shadows from the upper-left with warm ambient fill. "
+            "Focus purely on surface texture, architectural facade rhythm, roof tiling grain, "
+            "and painterly foliage texture without inventing extra objects or text."
         ),
     ),
 }
@@ -90,8 +86,7 @@ LANDMARK_PRESETS: dict[str, LandmarkPreset] = {
             "projection, footprint, scale, and surrounding street alignment of the 3D render, "
             "faithfully illustrate La Seu's golden marès sandstone Gothic nave, rhythmic row of "
             "slender flying buttresses and tall pinnacles along the seaward facade, the iconic "
-            "large Gothic rose window, the bell tower, and the reflecting pool of Parc de la Mar "
-            "below the historic sandstone city walls."
+            "large Gothic rose window, the bell tower, and the reflecting pool of Parc de la Mar."
         ),
     ),
     "bellver": LandmarkPreset(
@@ -101,11 +96,10 @@ LANDMARK_PRESETS: dict[str, LandmarkPreset] = {
         lat=39.56386,
         view_h_m=240.0,
         prompt=(
-            "Focus on Castell de Bellver surrounded by pine forest. Keeping the exact orthographic "
-            "isometric projection and footprint, faithfully illustrate the unique circular Gothic "
-            "golden sandstone castle with its central round courtyard, three attached semicircular "
-            "towers, the detached freestanding Torre de l'Homenatge connected by a high stone bridge, "
-            "and dense Mediterranean pine woods wrapping the hilltop."
+            "Focus on Castell de Bellver. Keeping the exact orthographic isometric projection "
+            "and footprint, faithfully illustrate the circular Gothic golden sandstone castle "
+            "with its central round courtyard, three attached semicircular towers, and the "
+            "detached freestanding Torre de l'Homenatge connected by its stone bridge."
         ),
     ),
 }
@@ -118,8 +112,8 @@ def build_tile_prompt(
     has_neighbor_strip: bool = False,
     extra_instructions: str | None = None,
 ) -> str:
-    """Compose the final painting prompt for a map tile."""
-    parts = [city_prompt.strip(), "", GEOMETRY_LOCK_RULES]
+    """Compose the final painting prompt for a map tile (fidelity first, technique second)."""
+    parts = [GEOMETRY_LOCK_RULES, "", city_prompt.strip()]
     if has_style_ref:
         parts.extend(["", STYLE_REF_RULES])
     if has_neighbor_strip:
