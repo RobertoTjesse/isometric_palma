@@ -26,7 +26,7 @@ python3 -m http.server 8765
 
 | Capa | Fuente |
 |---|---|
-| Edificios LoD 2.2 (dachas y muros) | `roofer` sobre Catastro + LiDAR PNOA (IGN) |
+| Edificios LoD 2.2 (tejados y muros) | `roofer` sobre Catastro + LiDAR PNOA (IGN) |
 | Calles, usos del suelo, agua, costa | © OpenStreetMap contributors |
 | Árboles (altura estimada) | datos del visor original |
 
@@ -42,7 +42,17 @@ iso/iso.js          escena: cámara ortográfica isométrica, carga LoD 2.2 (3D 
 data/lod2/          teselas glTF LoD 2.2 + tileset_flat.json
 data/iso/           capas preparadas (geojson compacto, trees.json, meta.json)
 docs/               imagen de portada
+painter/            pipeline de pintado con Gemini Nano Banana 3 (captura, pintado,
+                    monumentos como La Seu, cosido multibanda y visor estático)
 ```
+
+## Pintado con Gemini Nano Banana 3 (`painter/`)
+
+El paquete en `painter/` captura teselas ortográficas deterministas (`2048×2048 px`, solape `256 px`,
+frustum de sombras anclado al mundo), repinta con `gemini-nano-banana-3` manteniendo consistencia entre
+vecinas y una tesela piloto de referencia, soporta pasadas dedicadas para monumentos (**La Seu** y
+**Castell de Bellver** con fotos de referencia) y genera un visor estático `painted.html` con pirámide
+WebP (sin claves de API en el navegador). Consulta [`painter/README.md`](painter/README.md).
 
 ## Notas técnicas
 
