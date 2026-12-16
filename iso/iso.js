@@ -756,7 +756,12 @@ const tCalles = Promise.all([pRoads, pWW]).then((a) => construirCalles(...a)).ca
 const tArboles = pTrees.then(construirArboles).catch((e) => console.warn("árboles", e));
 const tLod2 = cargarLod2().catch((e) => { console.warn("LoD2", e); return []; });
 
-const ocultarCarga = () => { $("carga").classList.add("fuera"); setTimeout(() => $("carga").remove(), 700); };
+const ocultarCarga = () => {
+  const el = $("carga");
+  if (!el || el.classList.contains("fuera")) return;
+  el.classList.add("fuera");
+  setTimeout(() => el.remove(), 700);
+};
 const plazo = setTimeout(ocultarCarga, 25000); // si la red es lenta, se ve lo cargado y sigue en segundo plano
 
 const [regionesOk, bld] = await Promise.all([tLod2, pBld, tSuelo, tCalles, tArboles]);
